@@ -135,9 +135,13 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
         fun fromId(id: String?, legacyRotatingEnabled: Boolean?): NowPlayingBackgroundStyle {
             if (id != null) {
                 return entries.firstOrNull { it.id == id }
-                    ?: if (legacyRotatingEnabled == false) STATIC_BLUR else FLUID
+                    ?: if (legacyRotatingEnabled == false) STATIC_BLUR else SOLID
             }
-            return if (legacyRotatingEnabled == false) STATIC_BLUR else FLUID
+            return when (legacyRotatingEnabled) {
+                false -> STATIC_BLUR
+                true -> FLUID
+                null -> SOLID
+            }
         }
     }
 }
@@ -293,9 +297,9 @@ data class MiscSettings(
     val seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     /** Animated wavy seekbar in the player (kept for backward compatibility). */
     val wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
-    val rotatingBackgroundEnabled: Boolean = true,
+    val rotatingBackgroundEnabled: Boolean = false,
     /** Background visual style behind Now Playing. */
-    val nowPlayingBackgroundStyle: NowPlayingBackgroundStyle = NowPlayingBackgroundStyle.FLUID,
+    val nowPlayingBackgroundStyle: NowPlayingBackgroundStyle = NowPlayingBackgroundStyle.SOLID,
     /** Enable glass in Now Playing over videos or Canvas independently of the app theme. */
     val nowPlayingMediaGlassEnabled: Boolean = false,
     /** Monet color source when Now Playing background uses Monet Dynamic Color. */
@@ -371,7 +375,7 @@ data class MiscSettings(
     /** When true, Animated Album Canvas motion video loops are displayed. */
     val canvasEnabled: Boolean = true,
     /** When true, portrait motion artwork is displayed edge-to-edge behind player controls. */
-    val canvasFullBleed: Boolean = true,
+    val canvasFullBleed: Boolean = false,
     /** When true, canvas video loops melt into ambient background gradients with a bottom fade. */
     val canvasGradientBlurEnabled: Boolean = false,
     /** When true, canvas video loops may be fetched over cellular data. */
@@ -765,7 +769,7 @@ class SettingsPreferences @Inject constructor(
                 jioSaavnEnabled = p.readSafely(Keys.JIOSAAVN_ENABLED) ?: true,
                 addonRace = p.readSafely(Keys.ADDON_RACE) ?: true,
                 canvasEnabled = p.readSafely(Keys.CANVAS_ENABLED) ?: true,
-                canvasFullBleed = p.readSafely(Keys.CANVAS_FULL_BLEED) ?: true,
+                canvasFullBleed = p.readSafely(Keys.CANVAS_FULL_BLEED) ?: false,
                 canvasGradientBlurEnabled = p.readSafely(Keys.CANVAS_GRADIENT_BLUR_ENABLED) ?: false,
                 canvasOverCellular = p.readSafely(Keys.CANVAS_OVER_CELLULAR) ?: true,
                 podcastsEnabled = p.readSafely(Keys.PODCASTS_ENABLED) ?: true,

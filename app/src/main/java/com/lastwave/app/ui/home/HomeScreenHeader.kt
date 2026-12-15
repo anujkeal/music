@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.Headset
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.DropdownMenu
@@ -123,6 +124,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
@@ -145,28 +147,101 @@ internal fun HeaderRow(
     displayUsername: String,
     viewModel: HomeViewModel,
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var sourceMenuOpen by remember { mutableStateOf(false) }
+    val sources = uiState.statsSources
+    val canSwitchSource = sources.size > 1
+    val pillColor = lerp(
+        MaterialTheme.colorScheme.surfaceContainerHigh,
+        MaterialTheme.colorScheme.secondaryContainer,
+        0.35f,
+    )
+    val selectorLabel = when {
+        uiState.statsSource == HomeStatsSource.LOCAL -> uiState.statsSource.label
+        displayUsername.isNotBlank() -> displayUsername
+        else -> uiState.statsSource.label
+    }
+
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Surface(
-            modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
-            shape = BadgePillShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Box(modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp)) {
+            Surface(
+                onClick = { if (canSwitchSource) sourceMenuOpen = true },
+                enabled = canSwitchSource,
+                shape = CircleShape,
+                color = pillColor,
             ) {
-                Text(
-                    displayUsername.ifBlank { "—" },
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = if (uiState.statsSource == HomeStatsSource.LOCAL) {
+                            Icons.Rounded.Smartphone
+                        } else {
+                            Icons.Rounded.Person
+                        },
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(
+                        text = selectorLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (canSwitchSource) {
+                        Spacer(Modifier.width(4.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.ExpandMore,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            if (canSwitchSource) {
+                DropdownMenu(
+                    expanded = sourceMenuOpen,
+                    onDismissRequest = { sourceMenuOpen = false },
+                    shape = RoundedCornerShape(22.dp),
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    tonalElevation = 3.dp,
+                ) {
+                    sources.forEach { option ->
+                        val selected = option.source == uiState.statsSource
+                        val label = if (option.username.isNotBlank()) {
+                            "${option.source.label} (${option.username})"
+                        } else {
+                            option.source.label
+                        }
+                        SortOption(
+                            icon = if (option.source == HomeStatsSource.LOCAL) {
+                                Icons.Rounded.Smartphone
+                            } else {
+                                Icons.Rounded.Person
+                            },
+                            label = label,
+                            active = selected,
+                            onClick = {
+                                viewModel.selectStatsSource(option.source)
+                                sourceMenuOpen = false
+                            },
+                        )
+                    }
+                }
             }
         }
 
@@ -183,19 +258,28 @@ internal fun LiveListenTimer(viewModel: HomeViewModel) {
     } else 0
     val totalSeconds = homeListeningTimeSeconds(uiState.stats, uiState.isLocalStatsMode, listenElapsedSeconds)
     val isPlaying = uiState.nowPlaying != null
+    val timerContainer = if (isPlaying) {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+    } else {
+        lerp(
+            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.colorScheme.secondaryContainer,
+            0.35f,
+        )
+    }
 
     Surface(
-        shape = BadgePillShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = CircleShape,
+        color = timerContainer,
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
         ) {
             Icon(
                 Icons.Rounded.Headset,
                 contentDescription = stringResource(R.string.home_listen_time_cd),
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(17.dp),
                 tint = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(6.dp))
@@ -203,7 +287,8 @@ internal fun LiveListenTimer(viewModel: HomeViewModel) {
                 formatTimer(totalSeconds),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                color = if (isPlaying) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
             )
         }
     }
@@ -332,18 +417,18 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
             Surface(
                 onClick = { menuOpen = true },
                 shape = RoundedCornerShape(pillCorner),
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 interactionSource = pillInteractionSource,
                 modifier = Modifier
-                    .heightIn(min = 34.dp)
+                    .heightIn(min = 36.dp)
                     .graphicsLayer {
                         scaleX = pillScale
                         scaleY = pillScale
                     },
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(

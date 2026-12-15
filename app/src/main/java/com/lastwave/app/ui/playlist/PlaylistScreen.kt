@@ -21,6 +21,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -54,11 +55,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -117,7 +120,8 @@ import com.lastwave.app.data.playlist.PlaylistImportManager
 import com.lastwave.app.data.playlist.isYouTubeOnly
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.common.ArtworkImage
-import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.EditorialHeaderIconButton
+import com.lastwave.app.ui.common.EditorialScreenHeader
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
@@ -153,40 +157,6 @@ private val GENERATED_MODES = setOf(
     "discover", "generate", "recommendations", "mix", "top", "recent",
     "similar-tracks", "similar-artists", "tag", "never-heard", "library", "radio"
 )
-
-private fun heroPillShape(
-    index: Int,
-    count: Int,
-    hasItemsBelow: Boolean,
-): RoundedCornerShape {
-    val outer = 24.dp
-    val inner = 6.dp
-    if (count == 1) {
-        return RoundedCornerShape(
-            topStart = outer,
-            topEnd = outer,
-            bottomStart = if (hasItemsBelow) inner else outer,
-            bottomEnd = if (hasItemsBelow) inner else outer,
-        )
-    }
-    return RoundedCornerShape(
-        topStart = if (index == 0) outer else inner,
-        topEnd = if (index == count - 1) outer else inner,
-        bottomStart = if (index == 0 && !hasItemsBelow) outer else inner,
-        bottomEnd = if (index == count - 1 && !hasItemsBelow) outer else inner,
-    )
-}
-
-private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
-    val outer = 24.dp
-    val inner = 6.dp
-    return RoundedCornerShape(
-        topStart = if (index == 0) outer else inner,
-        bottomStart = if (index == 0) outer else inner,
-        topEnd = if (index == count - 1) outer else inner,
-        bottomEnd = if (index == count - 1) outer else inner,
-    )
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -230,7 +200,7 @@ fun PlaylistScreen(
     var selectedPlaylists by remember { mutableStateOf(setOf<Long>()) }
     var showMultipleDeleteConfirm by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -238,7 +208,12 @@ fun PlaylistScreen(
                 .align(Alignment.TopCenter),
         ) {
             var sortMenuExpanded by remember { mutableStateOf(false) }
-            ExpressiveHeader(
+            val softPillColor = lerp(
+                MaterialTheme.colorScheme.surfaceContainerHigh,
+                MaterialTheme.colorScheme.secondaryContainer,
+                0.35f,
+            )
+            EditorialScreenHeader(
                 title = if (selectedPlaylists.isNotEmpty()) stringResource(R.string.pl_selected_count, selectedPlaylists.size) else stringResource(R.string.pl_title),
                 subtitle = if (selectedPlaylists.isNotEmpty()) {
                     stringResource(R.string.pl_select_more_hint)
@@ -251,41 +226,38 @@ fun PlaylistScreen(
                 },
                 actions = {
                     if (selectedPlaylists.isNotEmpty()) {
-                        IconButton(
+                        EditorialHeaderIconButton(
+                            icon = Icons.Rounded.Delete,
+                            contentDescription = stringResource(R.string.pl_delete_selected_cd),
+                            contentColor = MaterialTheme.colorScheme.error,
                             onClick = { showMultipleDeleteConfirm = true },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.pl_delete_selected_cd), tint = MaterialTheme.colorScheme.error)
-                        }
-                        IconButton(
+                        )
+                        EditorialHeaderIconButton(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.pl_clear_selection_cd),
                             onClick = { selectedPlaylists = setOf() },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.pl_clear_selection_cd))
-                        }
+                        )
                     } else {
-                        IconButton(
+                        EditorialHeaderIconButton(
+                            icon = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.pl_create_cd),
                             onClick = viewModel::openCreateDialog,
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.pl_create_cd))
-                        }
+                        )
                         Box {
                             Surface(
                                 onClick = { sortMenuExpanded = true },
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                tonalElevation = 1.dp,
-                                modifier = Modifier.heightIn(min = 34.dp),
+                                shape = CircleShape,
+                                color = softPillColor,
+                                modifier = Modifier.heightIn(min = 40.dp),
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Icon(
                                         Icons.AutoMirrored.Rounded.Sort,
                                         contentDescription = stringResource(R.string.pl_sort_cd),
-                                        modifier = Modifier.size(15.dp),
+                                        modifier = Modifier.size(16.dp),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Spacer(Modifier.width(6.dp))
@@ -344,57 +316,70 @@ fun PlaylistScreen(
                 },
             )
 
-            // Material 3 Expressive connected toggle button group for playlist filters
+            // Horizontally scrollable rounded category filter pills
             val filterEntries = PlaylistFilter.entries
-            val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            val selectedFilterContainer = lerp(
+                MaterialTheme.colorScheme.primaryContainer,
+                MaterialTheme.colorScheme.secondaryContainer,
+                0.35f,
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 0.dp),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                filterEntries.forEachIndexed { index, filter ->
+                filterEntries.forEach { filter ->
                     val isSelected = selectedFilter == filter
-                    val shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        filterEntries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    }
-                    FilledTonalToggleButton(
-                        checked = isSelected,
-                        onCheckedChange = {
+                    val pillBg by animateColorAsState(
+                        targetValue = if (isSelected) selectedFilterContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        animationSpec = tween(220),
+                        label = "filterPillBg",
+                    )
+                    val pillText by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = tween(220),
+                        label = "filterPillText",
+                    )
+                    Surface(
+                        onClick = {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             selectedFilter = filter
                         },
-                        shapes = shapes,
-                        colors = filterColors,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier.height(38.dp),
+                        shape = CircleShape,
+                        color = pillBg,
+                        modifier = Modifier
+                            .heightIn(min = 38.dp)
+                            .semantics {
+                                selected = isSelected
+                                role = Role.Tab
+                            },
                     ) {
-                        Text(
-                            text = stringResource(filter.labelRes),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                        )
+                        Box(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(filter.labelRes),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = pillText,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
 
-            // Search Bar + Generator button matching Downloads tab design
+            // Search Bar + Generator button with sparkle icon
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedTextField(
                     value = searchQuery,
@@ -404,6 +389,7 @@ fun PlaylistScreen(
                             textContext.getString(R.string.pl_search_playlists),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     },
                     leadingIcon = {
@@ -417,10 +403,10 @@ fun PlaylistScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(24.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
                     ),
@@ -431,8 +417,12 @@ fun PlaylistScreen(
 
                 FilledTonalButton(
                     onClick = onOpenGenerator,
-                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(24.dp)),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = selectedFilterContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
                     modifier = Modifier.heightIn(min = 52.dp),
                 ) {
                     Icon(
@@ -446,6 +436,7 @@ fun PlaylistScreen(
                         textContext.getString(R.string.nav_generator),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
                     )
                 }
             }
@@ -498,9 +489,7 @@ fun PlaylistScreen(
                 (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.IMPORTED)
 
             val hasHeroRow = localSongsPlaylist != null || showDownloadsCard
-            val heroCardCount = (if (localSongsPlaylist != null) 1 else 0) + (if (showDownloadsCard) 1 else 0)
             val totalPlaylistCount = effectiveSpotify.size + filteredPlaylists.size
-            val hasItemsBelow = totalPlaylistCount > 0
 
             Box(
                 modifier = Modifier
@@ -514,32 +503,30 @@ fun PlaylistScreen(
                     else -> LazyColumn(
                         // Keep the header gap fixed instead of scrolling extra top padding away.
                         contentPadding = PaddingValues(bottom = FloatingNavDefaults.contentBottomPadding()),
-                        verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
-                            // A rounded rect, not a path: Skia GL masks every row in software under a path clip.
-                            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                            .padding(horizontal = 16.dp),
                     ) {
                         if (hasHeroRow) {
                             item(key = "heroes_side_by_side", contentType = "heroes_side_by_side") {
                                 Box(modifier = Modifier.animateItem()) {
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(IntrinsicSize.Min)
+                                            .padding(bottom = 2.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         if (localSongsPlaylist != null) {
-                                            Box(Modifier.weight(1f)) {
+                                            Box(Modifier.weight(1f).fillMaxHeight()) {
                                                 LocalSongsHeroCard(
                                                     playlist = localSongsPlaylist,
                                                     isPlaying = playbackState.isPlaying,
                                                     playbackSource = playbackState.sourceLabel,
-                                                    shape = heroPillShape(
-                                                        index = 0,
-                                                        count = heroCardCount,
-                                                        hasItemsBelow = hasItemsBelow,
-                                                    ),
+                                                    shape = RoundedCornerShape(22.dp),
+                                                    modifier = Modifier.fillMaxHeight(),
                                                     onClick = { onOpenPlaylist(localSongsPlaylist.id) },
                                                     onPlay = {
                                                         musicPlayer.playQueue(
@@ -553,14 +540,11 @@ fun PlaylistScreen(
                                             }
                                         }
                                         if (showDownloadsCard) {
-                                            Box(Modifier.weight(1f)) {
+                                            Box(Modifier.weight(1f).fillMaxHeight()) {
                                                 DownloadsHeroCard(
                                                     downloadedCount = downloadedCount,
-                                                    shape = heroPillShape(
-                                                        index = if (localSongsPlaylist != null) 1 else 0,
-                                                        count = heroCardCount,
-                                                        hasItemsBelow = hasItemsBelow,
-                                                    ),
+                                                    shape = RoundedCornerShape(22.dp),
+                                                    modifier = Modifier.fillMaxHeight(),
                                                     onClick = viewModel::openDownloads,
                                                 )
                                             }

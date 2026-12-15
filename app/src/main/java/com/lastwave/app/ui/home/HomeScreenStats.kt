@@ -123,9 +123,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.lastwave.app.ui.shell.FloatingNavDefaults
 import coil.compose.SubcomposeAsyncImage
 import com.lastwave.app.data.repository.HomeAlbum
@@ -293,71 +295,68 @@ internal fun StatsCard(
     albumCount: Long,
     onOpenGenres: () -> Unit,
     modifier: Modifier = Modifier,
-    headlineLabel: String = "Scrobbles",
+    headlineLabel: String = "Total Plays",
 ) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
 
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = tween(400)) + expandVertically(animationSpec = tween(400)),
+        enter = fadeIn(animationSpec = tween(350)) + expandVertically(animationSpec = tween(350)),
         modifier = modifier,
     ) {
-        Surface(
-            shape = ExpressiveHeroShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 2.dp,
-            shadowElevation = 4.dp,
-            modifier = Modifier.fillMaxWidth(),
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.common_listening_stats),
+                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.1.sp),
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = formatCount(rememberAnimatedCount(scrobbles)),
+                        style = MaterialTheme.typography.displayLarge.copy(letterSpacing = (-1.8).sp),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = headlineLabel,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 Surface(
-                    shape = HeroInnerShape,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onOpenGenres,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(48.dp),
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier.align(Alignment.Center),
-                        ) {
-                            Text(
-                                formatCount(rememberAnimatedCount(scrobbles)),
-                                style = MaterialTheme.typography.displaySmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                            Text(
-                                headlineLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-                            )
-                        }
-                        Surface(
-                            shape = ExpressivePillShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(46.dp).align(Alignment.CenterEnd),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                IconButton(onClick = onOpenGenres) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.ArrowForward,
-                                        contentDescription = stringResource(R.string.home_view_genres_cd),
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                    )
-                                }
-                            }
-                        }
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                            contentDescription = stringResource(R.string.home_view_genres_cd),
+                            modifier = Modifier.size(22.dp),
+                        )
                     }
                 }
-
-                Spacer(Modifier.height(12.dp))
-
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatPill("Tracks", trackCount, Modifier.weight(1f))
-                    StatPill("Artists", artistCount, Modifier.weight(1f))
-                    StatPill("Albums", albumCount, Modifier.weight(1f))
-                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                StatPill(stringResource(R.string.search_tab_tracks), trackCount, Modifier.weight(1f))
+                StatPill(stringResource(R.string.search_tab_artists), artistCount, Modifier.weight(1f))
+                StatPill(stringResource(R.string.search_tab_albums), albumCount, Modifier.weight(1f))
             }
         }
     }
@@ -380,31 +379,28 @@ private fun rememberAnimatedCount(target: Long): Long {
 
 @Composable
 internal fun StatPill(label: String, value: Long, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = StatPillShape,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-    ) {
-        Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                formatCount(rememberAnimatedCount(value)),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-            )
-        }
+    Column(modifier, horizontalAlignment = Alignment.Start) {
+        Text(
+            formatCount(rememberAnimatedCount(value)),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 /**
- * The stats card condensed to one row while the list scrolls: the headline
- * number keeps its tonal pill, the three counts sit beside it and the genres
- * arrow stays in reach. Tapping the row opens the full card again.
+ * The listening summary condenses to one row while the list scrolls. Tapping
+ * it expands the summary again; the genres action stays within easy reach.
  */
 @Composable
 internal fun StatsCompactRow(
@@ -419,52 +415,44 @@ internal fun StatsCompactRow(
 ) {
     Surface(
         onClick = onExpand,
-        shape = ExpressiveHeroShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 2.dp,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.background,
         modifier = modifier.fillMaxWidth().height(StatsCompactHeight),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.fillMaxHeight(),
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Text(
-                        formatCount(scrobbles),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 1,
-                    )
-                    Text(
-                        headlineLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
-                        maxLines = 1,
-                    )
-                }
+            Column(Modifier.padding(horizontal = 10.dp)) {
+                Text(
+                    formatCount(scrobbles),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                )
+                Text(
+                    headlineLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
             }
             CompactStat("Tracks", trackCount, Modifier.weight(1f))
             CompactStat("Artists", artistCount, Modifier.weight(1f))
             CompactStat("Albums", albumCount, Modifier.weight(1f))
             Surface(
-                shape = ExpressivePillShape,
+                onClick = onOpenGenres,
+                shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(44.dp),
             ) {
-                IconButton(onClick = onOpenGenres) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = stringResource(R.string.home_view_genres_cd),
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }

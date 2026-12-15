@@ -370,13 +370,13 @@ internal fun FullPlayer(
     onSetLyricsStyle: ((LyricsStyle) -> Unit)? = null,
     seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
-    nowPlayingBackgroundStyle: NowPlayingBackgroundStyle = NowPlayingBackgroundStyle.FLUID,
+    nowPlayingBackgroundStyle: NowPlayingBackgroundStyle = NowPlayingBackgroundStyle.SOLID,
     nowPlayingMediaGlassEnabled: Boolean = false,
     nowPlayingDesign: NowPlayingDesign = NowPlayingDesign.CLASSIC,
     musicVideoFullBleed: Boolean = false,
     nowPlayingMonetMode: NowPlayingMonetMode = NowPlayingMonetMode.ARTWORK,
     nowPlayingMonetColorHex: String = "#7C4DFF",
-    rotatingBackgroundEnabled: Boolean = true,
+    rotatingBackgroundEnabled: Boolean = false,
     fluidBeatSyncEnabled: Boolean = false,
     lyricsOffsetMs: Long = 0L,
     onSetLyricsOffsetMs: ((Long) -> Unit)? = null,
@@ -391,7 +391,7 @@ internal fun FullPlayer(
     nowPlayingMiniLyricsEnabled: Boolean = false,
     canvas: com.lastwave.app.data.canvas.CanvasArtwork? = null,
     canvasEnabled: Boolean = true,
-    canvasFullBleedEnabled: Boolean = true,
+    canvasFullBleedEnabled: Boolean = false,
     canvasGradientBlurEnabled: Boolean = false,
     currentTab: FullPlayerTab,
     onTabChange: (FullPlayerTab) -> Unit,
@@ -738,7 +738,7 @@ internal fun FullPlayer(
         )
     }
     val solidSurface by animateColorAsState(
-        targetValue = solidScheme.primaryContainer,
+        targetValue = lerp(solidScheme.surface, solidScheme.primaryContainer, 0.30f),
         animationSpec = tween(700),
         label = "playerSolidSurface",
     )
@@ -1920,7 +1920,7 @@ internal fun FullPlayer(
                                                 }
                                             } else {
                                             val glowAlpha by animateFloatAsState(
-                                                targetValue = if (state.isPlaying) 0.65f else 0.35f,
+                                                targetValue = if (state.isPlaying) 0.18f else 0.08f,
                                                 animationSpec = tween(600),
                                                 label = "artworkGlowAlpha",
                                             )
@@ -1941,34 +1941,22 @@ internal fun FullPlayer(
                                                     ),
                                             )
 
-                                            val artworkPlayingScale by animateFloatAsState(
-                                                targetValue = if (state.isPlaying) 1.0f else 0.88f,
-                                                animationSpec = spring(
-                                                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                    stiffness = Spring.StiffnessMediumLow,
-                                                ),
-                                                label = "artworkPlayingScale",
-                                            )
-
                                             Surface(
-                                                shape = RoundedCornerShape(22.dp),
-                                                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f * sleeveAlpha),
-                                                tonalElevation = 6.dp * sleeveAlpha,
-                                                shadowElevation = if (state.isPlaying) 28.dp * sleeveAlpha else 12.dp * sleeveAlpha,
+                                                shape = RoundedCornerShape(16.dp),
+                                                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = sleeveAlpha),
+                                                tonalElevation = 0.dp,
+                                                shadowElevation = 8.dp * sleeveAlpha,
                                                 modifier = Modifier
                                                     .size(artworkSize)
                                                     .graphicsLayer {
-                                                        scaleX = artworkPlayingScale
-                                                        scaleY = artworkPlayingScale
                                                         translationX = shownArtworkX
-                                                        rotationZ = shownArtworkX / 80f
                                                         alpha = sleeveAlpha
                                                     },
                                             ) {
                                                 PlayerArtwork(
                                                     track = track,
                                                     modifier = Modifier.fillMaxSize(),
-                                                    corner = 22.dp,
+                                                    corner = 16.dp,
                                                     canvas = if (showSleeveCanvas) canvas else null,
                                                     isPlaying = state.isPlaying,
                                                     pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,

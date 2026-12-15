@@ -36,8 +36,8 @@ object CardTokens {
     val MIN_COVER_HEIGHT: Dp = 132.dp
     val MAX_COVER_HEIGHT: Dp = 200.dp
 
-    /** Small corner radius for covers (YTM-like, around 4dp). */
-    val coverCornerRadius: Dp = 4.dp
+    /** Soft album artwork corners with a restrained 10 dp radius. */
+    val coverCornerRadius: Dp = 10.dp
 
     /** Consistent horizontal gap between cards in a feed row (10-12dp). */
     val cardGap: Dp = 12.dp

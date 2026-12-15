@@ -556,9 +556,8 @@ fun PlayerHost(
     }
     val miniBottomPadding = if (hasBottomNavigation) {
         when {
-            material3NavigationEnabled -> 84.dp
-            !LocalLiquidGlass.current -> 94.dp
-            else -> 80.dp
+            material3NavigationEnabled -> 86.dp
+            else -> 78.dp
         }
     } else {
         14.dp

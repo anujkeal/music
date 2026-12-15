@@ -94,6 +94,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -182,15 +183,19 @@ internal fun PlaylistCard(
     val cardBackground by animateColorAsState(
         targetValue = when {
             isSelected -> MaterialTheme.colorScheme.primaryContainer
-            isThisPlaylistPlaying -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-            else -> MaterialTheme.colorScheme.surfaceContainerHigh
+            isThisPlaylistPlaying -> lerp(
+                MaterialTheme.colorScheme.surfaceContainerLow,
+                MaterialTheme.colorScheme.primaryContainer,
+                0.45f,
+            )
+            else -> MaterialTheme.colorScheme.surfaceContainerLow
         },
         animationSpec = tween(350),
         label = "cardBg",
     )
 
     Card(
-        shape = com.lastwave.app.ui.common.groupShape(position),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = cardBackground),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -218,7 +223,7 @@ internal fun PlaylistCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(60.dp)) {
+            Box(Modifier.size(58.dp)) {
                 PlaylistCover(playlist = playlist, modifier = Modifier.fillMaxSize(), cornerRadius = 14.dp)
                 if (isThisPlaylistPlaying) {
                     com.lastwave.app.ui.player.PlayingWaveBars(
@@ -396,10 +401,15 @@ private fun LibraryHeroCard(
         label = "libraryHeroScale",
     )
     val contentColor = MaterialTheme.colorScheme.onSurface
+    val cardColor = lerp(
+        MaterialTheme.colorScheme.surfaceContainerLow,
+        MaterialTheme.colorScheme.secondaryContainer,
+        0.22f,
+    )
 
     Card(
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = cardColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
             .fillMaxWidth()
@@ -415,10 +425,10 @@ private fun LibraryHeroCard(
                     haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
                     onClick()
                 }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(48.dp)) {
+            Box(Modifier.size(44.dp)) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -429,14 +439,14 @@ private fun LibraryHeroCard(
                             imageVector = icon,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
                 badgeOverlay?.invoke(this)
             }
 
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
 
             Column(Modifier.weight(1f)) {
                 Text(
@@ -465,12 +475,12 @@ private fun LibraryHeroCard(
 internal fun DownloadsHeroCard(
     downloadedCount: Int,
     onClick: () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(GroupOuterRadius),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(22.dp),
     modifier: Modifier = Modifier,
 ) {
     LibraryHeroCard(
         title = "Downloads",
-        subtitle = if (downloadedCount > 0) stringResource(R.string.pd_track_count, downloadedCount) else "0 tracks",
+        subtitle = stringResource(R.string.pd_track_count, downloadedCount),
         icon = Icons.Rounded.Download,
         shape = shape,
         onClick = onClick,
@@ -485,12 +495,12 @@ internal fun LocalSongsHeroCard(
     playbackSource: String,
     onClick: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onPlay: () -> Unit = {},
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(GroupOuterRadius),
+    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(22.dp),
     modifier: Modifier = Modifier,
 ) {
     val isThisPlaylistPlaying = isPlaying && playbackSource == playlist.title
     LibraryHeroCard(
-        title = "Local songs",
+        title = "Local Songs",
         subtitle = if (playlist.tracks.isNotEmpty()) {
             stringResource(R.string.pd_track_count, playlist.tracks.size)
         } else {
@@ -528,8 +538,8 @@ internal fun SpotifyPlaylistCard(
     )
 
     Card(
-        shape = com.lastwave.app.ui.common.groupShape(position),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -554,7 +564,7 @@ internal fun SpotifyPlaylistCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(60.dp)
+                    .size(58.dp)
                     .clip(RoundedCornerShape(14.dp)),
                 contentAlignment = Alignment.Center,
             ) {

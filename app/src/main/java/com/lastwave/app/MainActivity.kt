@@ -37,6 +37,7 @@ import com.lastwave.app.data.repository.LastFmAuthCallbackCoordinator
 import com.lastwave.app.ui.navigation.LastWaveNavHost
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.PlayerHost
+import com.lastwave.app.ui.theme.LastWaveEditorialTheme
 import com.lastwave.app.ui.theme.LastWaveTheme
 import com.lastwave.app.ui.theme.ThemeViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -246,13 +247,15 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             appIcon = launchIcon,
                             hasHeader = currentRoute == Screen.MainShell.route,
                         ) {
-                            PlayerHost(
-                                hasBottomNavigation = hasBottomNavigation,
-                                material3NavigationEnabled = themeState.md3NavBar,
-                                hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
-                                webContentScreen = isWebLoginScreen,
-                            ) {
-                                LastWaveNavHost(navController)
+                            LastWaveEditorialTheme {
+                                PlayerHost(
+                                    hasBottomNavigation = hasBottomNavigation,
+                                    material3NavigationEnabled = themeState.md3NavBar,
+                                    hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
+                                    webContentScreen = isWebLoginScreen,
+                                ) {
+                                    LastWaveNavHost(navController)
+                                }
                             }
                             // Dialog windows would cover the splash even above the overlay.
                             if (!launchBrandVisible()) {

@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 /** Height of the condensed stats row. */
-internal val StatsCompactHeight: Dp = 68.dp
+internal val StatsCompactHeight: Dp = 72.dp
 
 /**
  * How far the stats card has condensed, in pixels of height given up.
