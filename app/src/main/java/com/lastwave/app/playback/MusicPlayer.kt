@@ -1131,7 +1131,6 @@ class MusicPlayer @Inject constructor(
                 0.0
             }
             val finished = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
-internal const val LONG_AUDIO_RESUME_MIN_DURATION_MS = 10 * 60 * 1000L
                 playedRatio >= PODCAST_FINISHED_RATIO
             persistPodcastProgress(previousTrack, previousPositionMs, previousDurationMs, completed = finished)
             return
@@ -9873,6 +9872,7 @@ internal const val LONG_AUDIO_RESUME_MIN_DURATION_MS = 10 * 60 * 1000L
         const val APP_VOLUME_PERSIST_DEBOUNCE_MS = 400L
         /** Podcast resume-position checkpoint cadence. */
         const val PODCAST_PROGRESS_INTERVAL_MS = 10_000L
+        const val LONG_AUDIO_RESUME_MIN_DURATION_MS = 10 * 60 * 1000L
         /** Played ratio at (or past) which an episode counts as finished. */
         const val PODCAST_FINISHED_RATIO = 0.95
         /** Masks pre-seek position reads with the seek target while ExoPlayer lands. */
