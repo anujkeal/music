@@ -368,11 +368,7 @@ fun PlaylistScreen(
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             selectedFilter = filter
                         },
-                        shapes = androidx.compose.material3.ButtonShapes(
-                            shape = RoundedCornerShape(50),
-                            pressedShape = RoundedCornerShape(50),
-                            checkedShape = RoundedCornerShape(50),
-                        ),
+                        shapes = ButtonDefaults.shapes(),
                         colors = filterColors,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.height(38.dp),
