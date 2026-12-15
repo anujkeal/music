@@ -1080,6 +1080,16 @@ class MusicPlayer @Inject constructor(
         }
     }
 
+    internal suspend fun savedLongAudioResumePosition(track: PlayableTrack): Long {
+        val duration = track.durationMs ?: findKnownDuration(track) ?: 0L
+        if (duration <= 0L ||
+            (track.mediaType != MediaType.PODCAST_EPISODE && duration <= LONG_AUDIO_RESUME_MIN_DURATION_MS)
+        ) return 0L
+        return runCatching {
+            podcastProgressStore.resumePositionMs(track.mediaIdKey(), duration)
+        }.getOrDefault(0L)
+    }
+
     /** Snapshot the current long-form item for periodic resume checkpoints. */
     private fun checkpointLongAudioProgress(completed: Boolean = false) {
         val snapshot = _state.value
@@ -3199,15 +3209,8 @@ class MusicPlayer @Inject constructor(
         playRequest = applicationScope.launch(Dispatchers.IO) {
             try {
                 var resumeStartPositionMs = startPositionMs.coerceAtLeast(0L)
-                val knownDurationForResume = selectedTrack.durationMs ?: findKnownDuration(selectedTrack) ?: 0L
-                if (resumeStartPositionMs == 0L &&
-                    (selectedTrack.mediaType == MediaType.PODCAST_EPISODE ||
-                        knownDurationForResume > LONG_AUDIO_RESUME_MIN_DURATION_MS) &&
-                    knownDurationForResume > 0L
-                ) {
-                    resumeStartPositionMs = runCatching {
-                        podcastProgressStore.resumePositionMs(selectedTrack.mediaIdKey(), knownDurationForResume)
-                    }.getOrDefault(0L)
+                if (resumeStartPositionMs == 0L) {
+                    resumeStartPositionMs = savedLongAudioResumePosition(selectedTrack)
                 }
                 val resolved = if (selectedTrack.playbackUrl == null) {
                     resolveTrackAudioStreamWithRetry(
