@@ -1063,7 +1063,7 @@ class MusicPlayer @Inject constructor(
         val media = track ?: return
         val isPodcast = media.mediaType == MediaType.PODCAST_EPISODE
         val duration = durationMs.takeIf { it > 0L } ?: media.durationMs ?: 0L
-        if (!isPodcast && duration < LONG_AUDIO_RESUME_MIN_DURATION_MS) return
+        if (!isPodcast && duration <= LONG_AUDIO_RESUME_MIN_DURATION_MS) return
         val mediaKey = media.mediaIdKey().takeIf { it.isNotBlank() } ?: return
         applicationScope.launch(Dispatchers.IO) {
             runCatching {
@@ -1088,7 +1088,7 @@ class MusicPlayer @Inject constructor(
             ?: track.durationMs
             ?: 0L
         if (track.mediaType != MediaType.PODCAST_EPISODE &&
-            duration < LONG_AUDIO_RESUME_MIN_DURATION_MS
+            duration <= LONG_AUDIO_RESUME_MIN_DURATION_MS
         ) return
         val livePosition = if (activePlayer != null || playerDelegate.isInitialized()) {
             runCatching { player.currentPosition.coerceAtLeast(0L) }.getOrNull()
@@ -1135,7 +1135,7 @@ class MusicPlayer @Inject constructor(
             persistPodcastProgress(previousTrack, previousPositionMs, previousDurationMs, completed = finished)
             return
         }
-        if (previousDurationMs >= LONG_AUDIO_RESUME_MIN_DURATION_MS && previousPositionMs > 0L) {
+        if (previousDurationMs > LONG_AUDIO_RESUME_MIN_DURATION_MS && previousPositionMs > 0L) {
             val longAudioRatio = if (previousDurationMs > 0L) {
                 (previousPositionMs.toDouble() / previousDurationMs.toDouble()).coerceIn(0.0, 1.0)
             } else {
@@ -2665,7 +2665,7 @@ class MusicPlayer @Inject constructor(
                             val checkpointTrack = _state.value.current
                             val shouldCheckpointLongAudio =
                                 checkpointTrack?.mediaType == MediaType.PODCAST_EPISODE ||
-                                    _state.value.durationMs >= LONG_AUDIO_RESUME_MIN_DURATION_MS
+                                    _state.value.durationMs > LONG_AUDIO_RESUME_MIN_DURATION_MS
                             if (_state.value.isPlaying && shouldCheckpointLongAudio &&
                                 podcastNow - lastPodcastProgressMs >= PODCAST_PROGRESS_INTERVAL_MS
                             ) {
@@ -3197,7 +3197,7 @@ class MusicPlayer @Inject constructor(
                 val knownDurationForResume = selectedTrack.durationMs ?: findKnownDuration(selectedTrack) ?: 0L
                 if (resumeStartPositionMs == 0L &&
                     (selectedTrack.mediaType == MediaType.PODCAST_EPISODE ||
-                        knownDurationForResume >= LONG_AUDIO_RESUME_MIN_DURATION_MS) &&
+                        knownDurationForResume > LONG_AUDIO_RESUME_MIN_DURATION_MS) &&
                     knownDurationForResume > 0L
                 ) {
                     resumeStartPositionMs = runCatching {
