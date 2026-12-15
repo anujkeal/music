@@ -192,6 +192,43 @@ jobs:
             audio/decent-usb-audio-driver/.cxx
           key: ${{ runner.os }}-cxx-release-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/**/*.cpp', 'app/src/main/cpp/**/*.h', 'audio/decent-usb-audio-driver/src/main/jni/**', 'app/build.gradle.kts', 'audio/decent-usb-audio-driver/build.gradle.kts') }}
 
+      # AGP may request this NDK version during project configuration. Installing
+      # it explicitly with retries avoids a transient SDK download (Premature EOF)
+      # aborting the Gradle build before the APK task even starts.
+      - name: Install Android NDK 28.2.13676358 (retry transient download failures)
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | sort -V | tail -n1)"
+          if [ -z "$SDKMANAGER" ] || [ ! -x "$SDKMANAGER" ]; then
+            echo "::error::Android sdkmanager not found under $SDK_ROOT/cmdline-tools"
+            exit 1
+          fi
+
+          NDK_DIR="$SDK_ROOT/ndk/28.2.13676358"
+          if [ -f "$NDK_DIR/source.properties" ]; then
+            echo "NDK 28.2.13676358 is already installed."
+            exit 0
+          fi
+
+          for attempt in 1 2 3; do
+            echo "Installing Android NDK 28.2.13676358 (attempt $attempt/3)..."
+            if "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install "ndk;28.2.13676358"; then
+              test -f "$NDK_DIR/source.properties"
+              echo "Android NDK 28.2.13676358 installed successfully."
+              exit 0
+            fi
+            # Remove a partially downloaded package before retrying.
+            rm -rf "$NDK_DIR"
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+
+          echo "::error::Could not install Android NDK 28.2.13676358 after 3 attempts."
+          exit 1
+
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
