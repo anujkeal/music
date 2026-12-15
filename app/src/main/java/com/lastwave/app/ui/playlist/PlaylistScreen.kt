@@ -344,7 +344,7 @@ fun PlaylistScreen(
                 },
             )
 
-            // Material 3 Expressive connected toggle button group for playlist filters
+            // Individually spaced, soft filter pills keep the library calm and editorial.
             val filterEntries = PlaylistFilter.entries
             val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -357,23 +357,18 @@ fun PlaylistScreen(
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 0.dp),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 filterEntries.forEachIndexed { index, filter ->
                     val isSelected = selectedFilter == filter
-                    val shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        filterEntries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    }
                     FilledTonalToggleButton(
                         checked = isSelected,
                         onCheckedChange = {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             selectedFilter = filter
                         },
-                        shapes = shapes,
+                        shapes = FilledTonalToggleButtonDefaults.shapesFor(buttonHeight = 38.dp),
                         colors = filterColors,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                         modifier = Modifier.height(38.dp),
@@ -392,7 +387,7 @@ fun PlaylistScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
