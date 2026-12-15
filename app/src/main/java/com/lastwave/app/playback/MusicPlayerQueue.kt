@@ -610,6 +610,30 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int, heldPositionMs: Lon
             playPendingQueueItem(index, _state.value)
             return
         }
+        if (heldPositionMs == null) {
+            val mediaItem = player.getMediaItemAt(index)
+            val track = mediaItem.toPlayableTrack()
+            val duration = track.durationMs ?: findKnownDuration(track) ?: 0L
+            val needsResume = track.mediaType == MediaType.PODCAST_EPISODE ||
+                duration > LONG_AUDIO_RESUME_MIN_DURATION_MS
+            if (needsResume) {
+                // Keep queue navigation responsive without reading the progress
+                // database on the main thread.
+                val requestGeneration = playRequestGeneration.incrementAndGet()
+                val expectedMediaId = mediaItem.mediaId
+                applicationScope.launch(Dispatchers.IO) {
+                    val resumePositionMs = savedLongAudioResumePosition(track)
+                    withContext(Dispatchers.Main.immediate) {
+                        if (requestGeneration != playRequestGeneration.get() ||
+                            index !in 0 until player.mediaItemCount ||
+                            player.getMediaItemAt(index).mediaId != expectedMediaId
+                        ) return@withContext
+                        resolveAndPlayQueueItem(index, resumePositionMs)
+                    }
+                }
+                return
+            }
+        }
         cancelCrossfade()
         ensureForegroundService()
         val generation = playRequestGeneration.incrementAndGet()
