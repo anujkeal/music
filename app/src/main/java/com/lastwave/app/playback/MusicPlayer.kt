@@ -1049,10 +1049,10 @@ class MusicPlayer @Inject constructor(
     }
 
     /**
-     * Persists the resume position of the playing podcast episode. Only
-     * podcast episodes are stored: songs have no resume semantics. Positions
-     * under 10s are ignored (a tap-through is not a listen) and anything
-     * past 95% counts as finished.
+     * Saves resume progress for podcast episodes and any long-form audio
+     * (10 minutes or longer). The stable media key also covers local files
+     * that do not have a YouTube video ID. Short songs keep their old
+     * start-from-zero behaviour.
      */
     private fun persistPodcastProgress(
         track: PlayableTrack?,
@@ -1060,37 +1060,42 @@ class MusicPlayer @Inject constructor(
         durationMs: Long,
         completed: Boolean = false,
     ) {
-        val episode = track?.takeIf { it.mediaType == MediaType.PODCAST_EPISODE } ?: return
-        val videoId = episode.videoId?.takeIf { it.isNotBlank() } ?: return
+        val media = track ?: return
+        val isPodcast = media.mediaType == MediaType.PODCAST_EPISODE
+        val duration = durationMs.takeIf { it > 0L } ?: media.durationMs ?: 0L
+        if (!isPodcast && duration < LONG_AUDIO_RESUME_MIN_DURATION_MS) return
+        val mediaKey = media.mediaIdKey().takeIf { it.isNotBlank() } ?: return
         applicationScope.launch(Dispatchers.IO) {
             runCatching {
                 podcastProgressStore.save(
-                    videoId = videoId,
-                    showId = episode.showId,
+                    videoId = mediaKey,
+                    showId = media.showId.takeIf { isPodcast },
                     positionMs = positionMs,
-                    durationMs = durationMs,
+                    durationMs = duration,
                     completed = completed,
                 )
             }.onFailure { error ->
-                android.util.Log.w("MusicPlayer", "Failed to save podcast progress", error)
+                android.util.Log.w("MusicPlayer", "Failed to save long-audio progress", error)
             }
         }
     }
 
-    /** Snapshot of the currently playing episode, for progress checkpoints. */
+    /** Snapshot the current long-form item for periodic resume checkpoints. */
     private fun checkpointPodcastProgress(completed: Boolean = false) {
         val snapshot = _state.value
         val track = snapshot.current ?: return
-        if (track.mediaType != MediaType.PODCAST_EPISODE) return
+        val duration = snapshot.durationMs.takeIf { it > 0L }
+            ?: track.durationMs
+            ?: 0L
+        if (track.mediaType != MediaType.PODCAST_EPISODE &&
+            duration < LONG_AUDIO_RESUME_MIN_DURATION_MS
+        ) return
         val livePosition = if (activePlayer != null || playerDelegate.isInitialized()) {
             runCatching { player.currentPosition.coerceAtLeast(0L) }.getOrNull()
         } else {
             null
         }
         val position = livePosition?.takeIf { it > 0L } ?: snapshot.positionMs
-        val duration = snapshot.durationMs.takeIf { it > 0L }
-            ?: track.durationMs
-            ?: 0L
         persistPodcastProgress(track, position, duration, completed)
     }
 
@@ -1126,9 +1131,23 @@ class MusicPlayer @Inject constructor(
                 0.0
             }
             val finished = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
+internal const val LONG_AUDIO_RESUME_MIN_DURATION_MS = 10 * 60 * 1000L
                 playedRatio >= PODCAST_FINISHED_RATIO
             persistPodcastProgress(previousTrack, previousPositionMs, previousDurationMs, completed = finished)
             return
+        }
+        if (previousDurationMs >= LONG_AUDIO_RESUME_MIN_DURATION_MS && previousPositionMs > 0L) {
+            val longAudioRatio = if (previousDurationMs > 0L) {
+                (previousPositionMs.toDouble() / previousDurationMs.toDouble()).coerceIn(0.0, 1.0)
+            } else {
+                0.0
+            }
+            persistPodcastProgress(
+                previousTrack,
+                previousPositionMs,
+                previousDurationMs,
+                completed = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || longAudioRatio >= PODCAST_FINISHED_RATIO,
+            )
         }
         if (previousPositionMs <= 0L) return
         val playedRatio = if (previousDurationMs > 0L) {
@@ -2644,7 +2663,11 @@ class MusicPlayer @Inject constructor(
                             // their own cadence, outside the "state changed"
                             // gate: a paused episode must still be saved.
                             val podcastNow = SystemClock.elapsedRealtime()
-                            if (_state.value.isPlaying &&
+                            val checkpointTrack = _state.value.current
+                            val shouldCheckpointLongAudio =
+                                checkpointTrack?.mediaType == MediaType.PODCAST_EPISODE ||
+                                    _state.value.durationMs >= LONG_AUDIO_RESUME_MIN_DURATION_MS
+                            if (_state.value.isPlaying && shouldCheckpointLongAudio &&
                                 podcastNow - lastPodcastProgressMs >= PODCAST_PROGRESS_INTERVAL_MS
                             ) {
                                 lastPodcastProgressMs = podcastNow
@@ -3171,6 +3194,17 @@ class MusicPlayer @Inject constructor(
         }
         playRequest = applicationScope.launch(Dispatchers.IO) {
             try {
+                var resumeStartPositionMs = startPositionMs.coerceAtLeast(0L)
+                val knownDurationForResume = selectedTrack.durationMs ?: findKnownDuration(selectedTrack) ?: 0L
+                if (resumeStartPositionMs == 0L &&
+                    (selectedTrack.mediaType == MediaType.PODCAST_EPISODE ||
+                        knownDurationForResume >= LONG_AUDIO_RESUME_MIN_DURATION_MS) &&
+                    knownDurationForResume > 0L
+                ) {
+                    resumeStartPositionMs = runCatching {
+                        podcastProgressStore.resumePositionMs(selectedTrack.mediaIdKey(), knownDurationForResume)
+                    }.getOrDefault(0L)
+                }
                 val resolved = if (selectedTrack.playbackUrl == null) {
                     resolveTrackAudioStreamWithRetry(
                         track = selectedTrack,
@@ -3207,7 +3241,7 @@ class MusicPlayer @Inject constructor(
                         val itemTrack = if (index == effectiveIndex) playbackTrack else track
                         itemTrack.toMediaItem(if (index == effectiveIndex) resolved else null)
                     }
-                    val targetStartCue = startPositionMs.coerceAtLeast(0L)
+                    val targetStartCue = resumeStartPositionMs.coerceAtLeast(0L)
                     resetPlayhead(targetStartCue, selectedTrack.mediaIdKey())
                     player.setMediaItems(mediaItems, effectiveIndex, targetStartCue)
                     applyQueueShuffle(isShuffle, effectiveIndex, mediaItems.size)
