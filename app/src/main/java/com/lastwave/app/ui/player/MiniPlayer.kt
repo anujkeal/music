@@ -721,11 +721,11 @@ internal fun MiniPlayer(
             )
 
             Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                tonalElevation = 0.dp,
-                shadowElevation = 6.dp,
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                tonalElevation = 1.dp,
+                shadowElevation = 5.dp,
                 modifier = Modifier
                     .fillMaxWidth()
                     .collapseHeight(68.dp, 56.dp, compactProgress)
