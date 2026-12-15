@@ -356,6 +356,7 @@ fun FeedScreen(
         var topBarHeightPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         val topBarHeight = with(androidx.compose.ui.platform.LocalDensity.current) { topBarHeightPx.toDp() }
         val listTopInset = 0.dp
+        val feedBackgroundColor = MaterialTheme.colorScheme.background
         val feedCornerDensity = androidx.compose.ui.platform.LocalDensity.current
         val feedCornerInsetPx = with(feedCornerDensity) { 8.dp.toPx() }
         val feedCornerRadiusPx = with(feedCornerDensity) { 28.dp.toPx() }
@@ -735,11 +736,8 @@ fun FeedScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .safeHorizontalContentPadding()
-                        // A generic Shape here promoted the whole scrolling viewport to an
-                        // offscreen layer: frames re-recorded and re-uploaded its sections
-                        // instead of drawing straight to the window. Mask the rounded top
-                        // corners at draw time instead, with or without glass (top = 0
-                        // when the list starts below the header).
+                        // Mask the first shelf's upper corners in the draw pass so the list
+                        // does not need an offscreen layer just for clipping.
                         .drawWithContent {
                             drawContent()
                             val left = feedCornerInsetPx
@@ -752,8 +750,7 @@ fun FeedScreen(
                             if (radius <= 0f) return@drawWithContent
                             val mask = feedBackgroundColor
                             drawRect(mask, Offset.Zero, Size(left, top + radius))
-                            // No band above `top`: the content there is what the glass
-                            // header refracts. Masking it left the glass a flat bar.
+                            // Keep the mask inside the list viewport, below the fixed header.
                             val topLeft = Path().apply {
                                 moveTo(left, top)
                                 lineTo(left, top + radius)
