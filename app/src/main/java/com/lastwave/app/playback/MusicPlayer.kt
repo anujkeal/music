@@ -1050,11 +1050,11 @@ class MusicPlayer @Inject constructor(
 
     /**
      * Saves resume progress for podcast episodes and any long-form audio
-     * (10 minutes or longer). The stable media key also covers local files
+     * (longer than 10 minutes). The stable media key also covers local files
      * that do not have a YouTube video ID. Short songs keep their old
      * start-from-zero behaviour.
      */
-    private fun persistPodcastProgress(
+    private fun persistLongAudioProgress(
         track: PlayableTrack?,
         positionMs: Long,
         durationMs: Long,
@@ -1081,7 +1081,7 @@ class MusicPlayer @Inject constructor(
     }
 
     /** Snapshot the current long-form item for periodic resume checkpoints. */
-    private fun checkpointPodcastProgress(completed: Boolean = false) {
+    private fun checkpointLongAudioProgress(completed: Boolean = false) {
         val snapshot = _state.value
         val track = snapshot.current ?: return
         val duration = snapshot.durationMs.takeIf { it > 0L }
@@ -1096,7 +1096,7 @@ class MusicPlayer @Inject constructor(
             null
         }
         val position = livePosition?.takeIf { it > 0L } ?: snapshot.positionMs
-        persistPodcastProgress(track, position, duration, completed)
+        persistLongAudioProgress(track, position, duration, completed)
     }
 
     /**
@@ -1116,7 +1116,9 @@ class MusicPlayer @Inject constructor(
         localListenedMs = 0L
         localListenPositionMs = 0L
         localListenTickMs = 0L
-        val previousDurationMs = _state.value.durationMs
+        val previousDurationMs = _state.value.durationMs.takeIf { it > 0L }
+            ?: previousTrack.durationMs
+            ?: 0L
         if (previousTrack.mediaType == MediaType.PODCAST_EPISODE ||
             !previousTrack.showId.isNullOrBlank() ||
             previousTrack.artist.equals("Podcast", ignoreCase = true)
@@ -1132,7 +1134,7 @@ class MusicPlayer @Inject constructor(
             }
             val finished = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO &&
                 playedRatio >= PODCAST_FINISHED_RATIO
-            persistPodcastProgress(previousTrack, previousPositionMs, previousDurationMs, completed = finished)
+            persistLongAudioProgress(previousTrack, previousPositionMs, previousDurationMs, completed = finished)
             return
         }
         if (previousDurationMs > LONG_AUDIO_RESUME_MIN_DURATION_MS && previousPositionMs > 0L) {
@@ -1141,7 +1143,7 @@ class MusicPlayer @Inject constructor(
             } else {
                 0.0
             }
-            persistPodcastProgress(
+            persistLongAudioProgress(
                 previousTrack,
                 previousPositionMs,
                 previousDurationMs,
@@ -1253,7 +1255,7 @@ class MusicPlayer @Inject constructor(
             // lossless-first advance; the call is debounced and a no-op
             // when ExoPlayer already moved on.
             if (playbackState == Player.STATE_ENDED) {
-                checkpointPodcastProgress(completed = true)
+                checkpointLongAudioProgress(completed = true)
                 if (live.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE) {
                     onMain {
                         runCatching {
@@ -2364,7 +2366,7 @@ class MusicPlayer @Inject constructor(
         }
         ticker = applicationScope.launch(Dispatchers.Main.immediate) {
             var lastTickerPersistMs = 0L
-            var lastPodcastProgressMs = 0L
+            var lastLongAudioProgressMs = 0L
             while (true) {
                 // The ticker is the sole driver of progress-bar updates: it
                 // must never die (one escaping exception used to kill the
@@ -2663,14 +2665,17 @@ class MusicPlayer @Inject constructor(
                             // gate: a paused episode must still be saved.
                             val podcastNow = SystemClock.elapsedRealtime()
                             val checkpointTrack = _state.value.current
+                            val checkpointDuration = _state.value.durationMs.takeIf { it > 0L }
+                                ?: checkpointTrack?.durationMs
+                                ?: 0L
                             val shouldCheckpointLongAudio =
                                 checkpointTrack?.mediaType == MediaType.PODCAST_EPISODE ||
-                                    _state.value.durationMs > LONG_AUDIO_RESUME_MIN_DURATION_MS
+                                    checkpointDuration > LONG_AUDIO_RESUME_MIN_DURATION_MS
                             if (_state.value.isPlaying && shouldCheckpointLongAudio &&
-                                podcastNow - lastPodcastProgressMs >= PODCAST_PROGRESS_INTERVAL_MS
+                                podcastNow - lastLongAudioProgressMs >= LONG_AUDIO_PROGRESS_INTERVAL_MS
                             ) {
-                                lastPodcastProgressMs = podcastNow
-                                checkpointPodcastProgress()
+                                lastLongAudioProgressMs = podcastNow
+                                checkpointLongAudioProgress()
                             }
                             // Preserve lazy player startup when there is no
                             // restored or active queue. The short-circuit
@@ -3682,7 +3687,7 @@ class MusicPlayer @Inject constructor(
             outgoingPlayer?.pause()
             if (playerDelegate.isInitialized()) player.pause()
             _state.update { it.copy(isPlaying = false, isBuffering = false) }
-            checkpointPodcastProgress()
+            checkpointLongAudioProgress()
             persistPlaybackSession()
         }
         if (animate && !isCasting && playerDelegate.isInitialized() && player.isPlaying) {
@@ -3830,7 +3835,7 @@ class MusicPlayer @Inject constructor(
         exclusiveUsbOutput.noteSeek(target * 1_000L)
         player.seekTo(target)
         _state.update { it.copy(positionMs = target, isBuffering = true) }
-        checkpointPodcastProgress()
+        checkpointLongAudioProgress()
     }
 
     internal fun resetPlayhead(startPosMs: Long = 0L, key: String? = null) {
@@ -4505,7 +4510,7 @@ class MusicPlayer @Inject constructor(
         sleepTimerDeadlineMs = null
         sleepTimerStep = 0
         // Save the podcast resume position before the queue is torn down.
-        checkpointPodcastProgress()
+        checkpointLongAudioProgress()
         val hasPlayer = activePlayer != null || playerDelegate.isInitialized()
         if (hasPlayer) {
             player.stop()
@@ -9871,7 +9876,7 @@ class MusicPlayer @Inject constructor(
         /** In-app volume is saved this long after the slider stops moving. */
         const val APP_VOLUME_PERSIST_DEBOUNCE_MS = 400L
         /** Podcast resume-position checkpoint cadence. */
-        const val PODCAST_PROGRESS_INTERVAL_MS = 10_000L
+        const val LONG_AUDIO_PROGRESS_INTERVAL_MS = 10_000L
         const val LONG_AUDIO_RESUME_MIN_DURATION_MS = 10 * 60 * 1000L
         /** Played ratio at (or past) which an episode counts as finished. */
         const val PODCAST_FINISHED_RATIO = 0.95
