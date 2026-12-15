@@ -341,6 +341,9 @@ fun FeedScreen(
         }
     }
 
+    // Capture the theme background in the composable scope for the feed's draw mask.
+    val feedBackgroundColor = MaterialTheme.colorScheme.background
+
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -356,7 +359,6 @@ fun FeedScreen(
         var topBarHeightPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         val topBarHeight = with(androidx.compose.ui.platform.LocalDensity.current) { topBarHeightPx.toDp() }
         val listTopInset = 0.dp
-        val feedBackgroundColor = MaterialTheme.colorScheme.background
         val feedCornerDensity = androidx.compose.ui.platform.LocalDensity.current
         val feedCornerInsetPx = with(feedCornerDensity) { 8.dp.toPx() }
         val feedCornerRadiusPx = with(feedCornerDensity) { 28.dp.toPx() }
