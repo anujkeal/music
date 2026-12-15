@@ -2673,7 +2673,7 @@ class MusicPlayer @Inject constructor(
                             // Podcast resume positions are checkpointed on
                             // their own cadence, outside the "state changed"
                             // gate: a paused episode must still be saved.
-                            val podcastNow = SystemClock.elapsedRealtime()
+                            val progressNow = SystemClock.elapsedRealtime()
                             val checkpointTrack = _state.value.current
                             val checkpointDuration = _state.value.durationMs.takeIf { it > 0L }
                                 ?: checkpointTrack?.durationMs
@@ -2682,9 +2682,9 @@ class MusicPlayer @Inject constructor(
                                 checkpointTrack?.mediaType == MediaType.PODCAST_EPISODE ||
                                     checkpointDuration > LONG_AUDIO_RESUME_MIN_DURATION_MS
                             if (_state.value.isPlaying && shouldCheckpointLongAudio &&
-                                podcastNow - lastLongAudioProgressMs >= LONG_AUDIO_PROGRESS_INTERVAL_MS
+                                progressNow - lastLongAudioProgressMs >= LONG_AUDIO_PROGRESS_INTERVAL_MS
                             ) {
-                                lastLongAudioProgressMs = podcastNow
+                                lastLongAudioProgressMs = progressNow
                                 checkpointLongAudioProgress()
                             }
                             // Preserve lazy player startup when there is no
@@ -4512,7 +4512,7 @@ class MusicPlayer @Inject constructor(
         unavailableSkipJob?.cancel()
         sleepTimerDeadlineMs = null
         sleepTimerStep = 0
-        // Save the podcast resume position before the queue is torn down.
+        // Save long-form progress before the queue is torn down.
         checkpointLongAudioProgress()
         val hasPlayer = activePlayer != null || playerDelegate.isInitialized()
         if (hasPlayer) {
@@ -9878,7 +9878,7 @@ class MusicPlayer @Inject constructor(
         const val TRANSITION_TICK_LEAD_MS = 3_000L
         /** In-app volume is saved this long after the slider stops moving. */
         const val APP_VOLUME_PERSIST_DEBOUNCE_MS = 400L
-        /** Podcast resume-position checkpoint cadence. */
+        /** Long-form audio resume-position checkpoint cadence. */
         const val LONG_AUDIO_PROGRESS_INTERVAL_MS = 10_000L
         const val LONG_AUDIO_RESUME_MIN_DURATION_MS = 10 * 60 * 1000L
         /** Played ratio at (or past) which an episode counts as finished. */
