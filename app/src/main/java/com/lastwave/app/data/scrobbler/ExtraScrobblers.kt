@@ -876,7 +876,7 @@ class LibreFmClient @Inject constructor(
         const val DEFAULT_SERVER = "https://libre.fm"
         // GNU FM validates only the lengths; it cannot verify Last.fm API secrets.
         private const val API_KEY = "00000000000000000000000000000000"
-        private const val API_SECRET = "REPLACE_WITH_LASTFM_API_SECRET"
+        private const val API_SECRET = "00000000000000000000000000000000"
     }
 }
 
