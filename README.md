@@ -287,3 +287,6 @@ LastWave is an open-source, non-commercial application developed strictly for ed
 
 <!-- [![GitGem](https://gitgem.org/api/badge/github/Clash-Projects/LastWave-Native.svg)](https://gitgem.org/github/Clash-Projects/LastWave-Native) -->
 <a href="https://gitgem.org/github/Clash-Projects/LastWave-Native"><img src="https://gitgem.org/api/badge/github/Clash-Projects/LastWave-Native.svg" width="0" height="0" alt="" /></a>
+
+
+https://github.com/audacity/audacity/releases/tag/Audacity-4.0.2
